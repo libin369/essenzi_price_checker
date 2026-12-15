@@ -18,7 +18,26 @@ function offerActive(){
 }
 function state(){status.textContent=data?`${source} · ${data.products.length} items · Published ${new Date(data.updated).toLocaleString()}`:'No price list available. Connect to internet and sync.';}
 async function sync(){if(!store.value){status.textContent='Select your store to load prices.';return;}if(busy)return;busy=true;$('sync').disabled=true;try{const r=await fetch('prices/'+scope+'.json',{cache:'no-store',signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(15000):undefined});if(!r.ok)throw Error('Download failed');const d=await r.json();apply(d);source='Online prices';try{localStorage.setItem(cacheKey,JSON.stringify(d));}catch(e){source='Online prices (offline storage unavailable)';}}catch(e){if(data)source='Offline / sync failed – saved prices';}finally{busy=false;$('sync').disabled=false;state();if($('query').value.trim())lookup();}}
-function show(p){results.replaceChildren();const box=node('div','','panel');box.append(node('div',p.brand,'label'),node('h2',p.name||p.code),node('small',p.code));box.append(node('p','RSP (WAS PRICE)','label'),node('div',money(p.was),offerActive()?'was':'now'));if(offerActive())box.append(node('p','OFFER PRICE','label'),node('div',money(p.now),p.now===null?'warn':'now'));if(offerActive()&&p.now!==null&&p.was>0&&p.was>p.now)box.append(node('div',`${((p.was-p.now)/p.was*100).toFixed(1)}% OFF · Save ${money(p.was-p.now)}`,'save'));const b=node('button','Scan next product','secondary');b.onclick=()=>{$('query').value='';results.replaceChildren();start();};box.append(b);results.append(box);}
+function addPhoto(box, product) {
+  const entry = catalogPhotos[product.code];
+  if (!entry) {
+    box.append(node('small', 'Product photo unavailable', 'photo-status'));
+    return;
+  }
+  const [url, source, provider] = entry;
+  const image = document.createElement('img');
+  image.className = 'product-photo';
+  image.alt = product.name;
+  image.referrerPolicy = 'no-referrer';
+  image.onerror = () => image.replaceWith(node('small', 'Photo could not load. Open the source to view it.'));
+  const link = node('a', 'Photo · ' + provider);
+  link.href = source;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  image.src = url;
+  box.append(image, link);
+}
+function show(p){results.replaceChildren();const box=node('div','','panel');addPhoto(box,p);box.append(node('div',p.brand,'label'),node('h2',p.name||p.code),node('small',p.code));box.append(node('p','RSP (WAS PRICE)','label'),node('div',money(p.was),offerActive()?'was':'now'));if(offerActive())box.append(node('p','OFFER PRICE','label'),node('div',money(p.now),p.now===null?'warn':'now'));if(offerActive()&&p.now!==null&&p.was>0&&p.was>p.now)box.append(node('div',`${((p.was-p.now)/p.was*100).toFixed(1)}% OFF · Save ${money(p.was-p.now)}`,'save'));const b=node('button','Scan next product','secondary');b.onclick=()=>{$('query').value='';results.replaceChildren();start();};box.append(b);results.append(box);}
 function lookup(){const q=$('query').value.trim().toUpperCase();results.replaceChildren();if(!q)return;if(!data){results.append(node('p','Sync prices first.','warn'));return;}const hits=index.get(q)||[];if(hits.length===1)show(hits[0]);else if(hits.length>1){results.append(node('p','Multiple products match. Select the correct product.','warn'));for(const p of hits){const b=node('button',`${p.code} · ${p.name} · ${money(offerActive()?p.now:p.was)}`);b.onclick=()=>show(p);results.append(b);}}else results.append(node('div','Product not found in this store’s Excel price list.','panel'));}
 function stop(){active=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('video').srcObject=null;$('camera').hidden=true;$('scan').disabled=false;}
 let generation=0, decoder=null;
