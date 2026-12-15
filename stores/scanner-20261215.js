@@ -60,15 +60,17 @@ function addPhoto(box, product) {
   image.src = url;
   box.append(image);
 }
+const profilesByBarcode = {"3616302022472": {"GUCC00034": 68578, "GUCC00288": 68578}, "GUCC9985476": {"GUCC00034": 68578, "GUCC00288": 68578}, "6290360375694": {"FREN00001": 94713}};
 function fragranceProfileLink(product) {
   const link = document.createElement('a');
-  const direct = product.code === 'FREN00001';
+  const candidates = [$('query').value.trim().toUpperCase(), ...product.barcodes, ...(sapBarcodes[product.code] || [])];
+  const direct = candidates.map(b => profilesByBarcode[b]?.[product.code]).find(Boolean);
   const name = (product.name || product.code).split('+')[0]
     .replace(/\((?:M|W|U|NEW PACKING)\)|\b\d+(?:\.\d+)?\s*ML\b/gi, ' ')
     .replace(/\s+/g, ' ').trim();
   const search = new URL('https://www.fragrantica.com/search/');
   search.searchParams.set('query', name);
-  link.href = direct ? 'https://www.fragrantica.com/perfume/French-Avenue/Liquid-Brun-94713.html' : search.href;
+  link.href = direct ? 'https://www.fragrantica.com/p/' + direct : search.href;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
   link.className = 'perfume-profile';
