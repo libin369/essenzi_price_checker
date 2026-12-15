@@ -54,5 +54,14 @@ button,input,.panel .secondary{min-height:clamp(54px,13.5vw,124px)}form button{f
 html,body,main,header{background:white}
 .operations-logo{width:clamp(150px,42vw,310px);height:clamp(60px,17vw,124px);display:block;margin:auto;object-fit:cover}
 #store{width:100%;font:inherit;min-height:clamp(54px,13.5vw,124px);padding:.7em .8em;margin:.25em 0 .65em;background:#fff;color:#211e1a;border:1px solid #d6cbb6;border-radius:12px}
-.product-photo{display:block;width:100%;height:clamp(130px,35vw,240px);object-fit:contain;margin:0 auto .6em}
+.product-photo{display:block;width:100%;height:clamp(160px,42vw,290px);object-fit:contain;margin:0 auto .6em}
 .panel>a,.photo-status{display:block;font-size:.84em;margin-bottom:.6em}
+
+#priceDialog select{display:block;width:100%;font:inherit;padding:.6em}#priceDialog label{display:block;margin-top:12px}
+
+#resultDialog{max-width:560px;width:calc(100% - 24px);max-height:90dvh;overflow:auto;margin:auto;padding:12px}
+#resultDialog .panel{margin:8px 0}
+#closeResult{margin:0}
+#unlockForm{display:block}
+#selectedStores label{display:flex;align-items:center;gap:.6em}
+#selectedStores input{width:20px;height:20px;min-height:0;margin:0}
