@@ -4,6 +4,9 @@
   let pending;
   const names = {'all-stores':'Shared list (7 stores)',ajman:'Ajman only',outlet:'Outlet only'};
   const normalize = value => String(value ?? '').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  function barcodeList(value) {
+    return [...new Set(String(value ?? '').split(/[,;\n]/).map(b=>b.trim().toUpperCase()).filter(Boolean))];
+  }
   function mergePrices(rows, catalog, target) {
     const header = rows.findIndex(row => row.some(cell => ['ITEMNO','ITEMCODE'].includes(normalize(cell))));
     if (header < 0) throw Error('Missing Item No. or ItemCode header.');
@@ -23,11 +26,23 @@
       if (!products.has(key)) products.set(key,[]);
       products.get(key).push(item);
     }
+    const additions = new Map();
+    const nameColumn = column('ITEMNAME','ITEMDESCRIPTION','DESCRIPTION');
+    const barcodeColumn = column('BARCODE','BARCODES');
     const updates = new Map();
     rows.slice(header+1).forEach((row,index) => {
       if (row.every(cell => String(cell).trim()==='')) return;
       const key = String(row[code] ?? '').trim().toUpperCase();
-      if (!products.has(key)) throw Error('Unknown item at row '+(header+index+2)+': '+key);
+      if (!key) throw Error('Missing item code at row '+(header+index+2));
+      if (!products.has(key)) {
+        const name = String(row[nameColumn] ?? '').trim();
+        const barcodes = barcodeList(row[barcodeColumn]);
+        if (!name || !barcodes.length) throw Error('Enter Item Name and Barcode for new item '+key);
+        const item = additions.get(key) || {code:key,name,brand:String(row[column('BRAND')] ?? '').trim(),barcodes:[]};
+        if (item.name !== name) throw Error('Conflicting names for '+key);
+        item.barcodes = [...new Set([...item.barcodes,...barcodes])];
+        additions.set(key,item);
+      }
       const update = updates.get(key) || {};
       for (const [field,col] of [['was',was],['now',now]]) {
         const raw=row[col];
@@ -41,6 +56,12 @@
     });
     let count=0;
     for (const [key,update] of updates) {
+      if (additions.has(key)) {
+        if (update.was == null || update.now == null) throw Error('Enter both prices for new item '+key);
+        catalog.products.push({...additions.get(key),...update,priceEditedAt:new Date().toISOString()});
+        count++;
+        continue;
+      }
       const items=products.get(key);
       if (items.some(item=>Object.entries(update).some(([field,value])=>item[field]!==value))) {
         items.forEach(item=>Object.assign(item,update,{priceEditedAt:new Date().toISOString()}));
@@ -102,12 +123,23 @@
       throw Error('Enter item code, barcode, both prices, and select at least one store.');
     const path='contents/stores/prices/store-edits.json';
     const {catalog,sha}=await readCatalog(path);
-    for(const group of new Set(selected.map(id=>id==='4'?'outlet':id==='11'?'ajman':'all-stores'))){
-      const base=await readCatalog('contents/stores/prices/'+group+'.json');
-      if(!base.catalog.products.some(p=>p.code.toUpperCase()===code && p.barcodes.includes(barcode)))throw Error('Item code and barcode must match an existing item in '+names[group]+'.');
-    }
+    const name=by('singleName').value.trim(), brand=by('singleBrand').value.trim();
+    const barcodes=barcodeList(barcode);
+    if (!barcodes.length) throw Error('Enter at least one barcode.');
     const updated=new Date().toISOString();
-    for(const id of selected){catalog[id] ||= {};catalog[id][code]={was:Number(values[0]),now:Number(values[1]),updated};}
+    const bases=new Map();
+    for(const id of selected){
+      const group=id==='4'?'outlet':id==='11'?'ajman':'all-stores';
+      if(!bases.has(group)) bases.set(group,(await readCatalog('contents/stores/prices/'+group+'.json')).catalog.products);
+      const base=bases.get(group).find(p=>p.code.toUpperCase()===code);
+      catalog[id] ||= {};
+      const previous=Object.hasOwn(catalog[id],code)?catalog[id][code]:{};
+      const itemName=name || previous.name || base?.name;
+      if(!itemName) throw Error('Enter Item Name for new item '+code);
+      if(['__PROTO__','CONSTRUCTOR','PROTOTYPE'].includes(code)) throw Error('Invalid item code.');
+      catalog[id][code]={...previous,name:itemName,brand:brand || previous.brand || base?.brand || '',
+        barcodes:[...new Set([...(previous.barcodes || []),...barcodes])],was:Number(values[0]),now:Number(values[1]),updated};
+    }
     const target=choices.filter(o=>selected.includes(o.value)).map(o=>o.text).join(', ');
     by('uploadInfo').textContent=code+' · Was AED '+values[0]+' · Now AED '+values[1]+' · '+target;
     pending={path,sha,catalog,target,single:true};by('publishPrices').disabled=false;
