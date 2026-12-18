@@ -46,18 +46,21 @@ for(const product of d.products){
 }
 apply(d);source='Online prices';try{localStorage.setItem(cacheKey,JSON.stringify(d));}catch(e){source='Online prices (offline storage unavailable)';}}catch(e){if(data)source='Offline / sync failed – saved prices';}finally{busy=false;$('sync').disabled=false;state();if($('resultDialog').open)lookup(false);}}
 function addPhoto(box, product) {
-  const entry = catalogPhotos[product.code];
-  if (!entry) {
-    box.append(node('small', 'Product photo unavailable', 'photo-status'));
-    return;
-  }
-  const [url] = entry;
+  const code = String(product.code).trim().toUpperCase();
+  const sources = [catalogPhotos[product.code]?.[0], 'photos/' + encodeURIComponent(code) + '.jpg'];
+  if (code === 'ABER00094') sources.push('https://frenchfragrance.com/images/detailed/1/aber000941.jpg');
   const image = document.createElement('img');
   image.className = 'product-photo';
   image.alt = product.name;
   image.referrerPolicy = 'no-referrer';
-  image.onerror = () => image.replaceWith(node('small', 'Product photo unavailable.'));
-  image.src = url;
+  const urls = [...new Set(sources.filter(Boolean))];
+  function loadNextPhoto() {
+    const url = urls.shift();
+    if (url) image.src = url;
+    else image.replaceWith(node('small', 'Product photo unavailable.', 'photo-status'));
+  }
+  image.onerror = loadNextPhoto;
+  loadNextPhoto();
   box.append(image);
 }
 const profilesByBarcode = {"3616302022472": {"GUCC00034": 68578, "GUCC00288": 68578}, "GUCC9985476": {"GUCC00034": 68578, "GUCC00288": 68578}, "6290360375694": {"FREN00001": 94713}};
