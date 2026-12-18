@@ -78,7 +78,13 @@ function fragranceProfileLink(product) {
   link.setAttribute('aria-label', (direct ? 'View ' : 'Search for ') + name + ' on Fragrantica (opens in a new tab)');
   return link;
 }
-function show(p){results.replaceChildren();const box=node('div','','panel');box.append(fragranceProfileLink(p));addPhoto(box,p);box.append(node('div',p.brand,'label'),node('h2',p.name||p.code),node('small',p.code));box.append(node('p',offerActive()?'WAS PRICE (RSP)':'RSP','label'),node('div',money(p.was),offerActive()?'was':'now'));if(offerActive())box.append(node('p','NOW PRICE','label'),node('div',money(p.now),p.now===null?'warn':'now'));if(offerActive()&&p.now!==null&&p.was>0&&p.was>p.now)box.append(node('div',`${((p.was-p.now)/p.was*100).toFixed(1)}% OFF · Save ${money(p.was-p.now)}`,'save'));const b=node('button','Scan next product','secondary');b.onclick=()=>{$('query').value='';results.replaceChildren();start();};box.append(b);results.append(box);}
+function show(p){results.replaceChildren();const box=node('div','','panel');box.append(fragranceProfileLink(p));addPhoto(box,p);if(p.brand && String(p.brand).trim()!=='0')box.append(node('div',p.brand,'label'));box.append(node('h2',p.name||p.code),node('small',p.code));const active=offerActive();
+const samePrice=p.was!=null && p.now!=null && money(p.was)===money(p.now);
+const showOffer=active && !samePrice;
+box.append(node('p',showOffer?'WAS PRICE (RSP)':'RSP','label'),node('div',money(p.was),showOffer?'was':'now'));
+if(showOffer)box.append(node('p','NOW PRICE','label'),node('div',money(p.now),p.now===null?'warn':'now'));
+if(showOffer && p.now!=null && p.was>0 && p.was>p.now)box.append(node('div',`${((p.was-p.now)/p.was*100).toFixed(1)}% OFF · Save ${money(p.was-p.now)}`,'save'));
+const b=node('button','Scan next product','secondary');b.onclick=()=>{$('query').value='';results.replaceChildren();start();};box.append(b);results.append(box);}
 const resultDialog=$('resultDialog');
 $('closeResult').onclick=()=>resultDialog.close();
 let audioContext;
